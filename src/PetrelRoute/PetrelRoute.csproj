@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- WinExe：双击不弹控制台黑框；服务模式和 CLI 模式另行处理 -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PetrelRoute</AssemblyName>
+    <RootNamespace>PetrelRoute</RootNamespace>
+    <Version>0.1.0</Version>
+    <Company>PetrelCode</Company>
+    <Product>PetrelRoute</Product>
+    <Description>按域名/IP 把流量分流到指定网卡</Description>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Microsoft YaHei UI, 9pt</ApplicationDefaultFont>
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+    <!-- 这是 Windows 服务 + 桌面客户端，从不部署到 IIS：不生成 web.config -->
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <!-- WebView2 包带进来的 WPF 版程序集只依赖 WindowsBase 5.0，与 net8 的 4.0 冲突；客户端只用 WinForms 版 -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <!-- 发行版不产出调试符号 -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <!-- 服务模式下 ContentRoot 是输出目录，前端静态文件必须一起复制过去 -->
+  <ItemGroup>
+    <Content Update="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 开发配置只在本机 dotnet run 时用（ContentRoot 就是项目目录），不进产物 -->
+    <Content Update="appsettings.Development.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!--
+    发布后瘦身：这些文件对安装目录没有用处
+      · Microsoft.Web.WebView2.Wpf.dll  —— 客户端只用 WinForms 版
+      · runtimes\**\WebView2Loader.dll   —— 与根目录那份完全相同，原生库从 exe 目录即可加载
+  -->
+  <Target Name="TrimPublishOutput" AfterTargets="Publish">
+    <ItemGroup>
+      <_TrimFiles Include="$(PublishDir)Microsoft.Web.WebView2.Wpf.dll" />
+      <_TrimDirs Include="$(PublishDir)runtimes" />
+    </ItemGroup>
+    <Delete Files="@(_TrimFiles)" />
+    <RemoveDir Directories="@(_TrimDirs)" />
+    <Message Importance="high" Text="已清理发布目录中的冗余文件" />
+  </Target>
+
+</Project>

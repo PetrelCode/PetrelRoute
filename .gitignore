@@ -1,0 +1,12 @@
+# 构建产物
+bin/
+obj/
+
+# 打包产物（tools\Build-Installer.ps1 生成）
+dist/
+release/
+
+# 编辑器和工具
+.vs/
+*.user
+*.suo
