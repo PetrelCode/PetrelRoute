@@ -173,4 +173,4 @@ src/PetrelRoute
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 PetrelCode
